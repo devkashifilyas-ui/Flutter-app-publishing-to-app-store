@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flutter Play Store Fix — Full Compliance Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #13161e;
+  --surface2: #1c2030;
+  --surface3: #242840;
+  --border: #2a2d3e;
+  --border2: #363a52;
+  --green: #22d3a0;
+  --green-dim: #22d3a015;
+  --green-glow: #22d3a030;
+  --red: #f45b69;
+  --red-dim: #f45b6915;
+  --yellow: #f5c542;
+  --yellow-dim: #f5c54215;
+  --blue: #60a5fa;
+  --purple: #a78bfa;
+  --orange: #fb923c;
+  --text: #dde1f0;
+  --text2: #9097b8;
+  --text3: #5c6385;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* Subtle dot grid */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(circle, #2a2d3e 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: 0.45;
+  pointer-events: none; z-index: 0;
+}
+
+.page { max-width: 1100px; margin: 0 auto; padding: 56px 24px 80px; position: relative; z-index: 1; }
+
+/* ── HEADER ── */
+.header { margin-bottom: 56px; }
+
+.tag-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+  letter-spacing: 0.07em;
+}
+.tag-red    { background: var(--red-dim);    border: 1px solid var(--red);    color: var(--red); }
+.tag-green  { background: var(--green-dim);  border: 1px solid var(--green);  color: var(--green); }
+.tag-yellow { background: var(--yellow-dim); border: 1px solid var(--yellow); color: var(--yellow); }
+
+.tag .blink { width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.4s infinite; }
+@keyframes blink { 50%{opacity:.2} }
+
+h1 {
+  font-size: clamp(30px, 4.5vw, 52px);
+  font-weight: 800; line-height: 1.1;
+  letter-spacing: -0.02em; margin-bottom: 14px;
+}
+h1 em { color: var(--green); font-style: normal; }
+
+.lead { font-size: 16px; color: var(--text2); max-width: 600px; }
+
+/* ── REJECTION ALERT ── */
+.rejection {
+  display: flex; gap: 16px; align-items: flex-start;
+  background: var(--red-dim); border: 1px solid var(--red);
+  border-left: 4px solid var(--red);
+  border-radius: 10px; padding: 18px 20px; margin-bottom: 48px;
+}
+.rej-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+.rej-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--red); font-weight: 700; letter-spacing: .1em; margin-bottom: 6px; }
+.rej-msg { font-size: 14px; color: #f8a0aa; line-height: 1.5; }
+
+/* ── SECTION TITLES ── */
+.sec-title {
+  display: flex; align-items: center; gap: 14px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px;
+  font-weight: 700; color: var(--text3); letter-spacing: .12em;
+  margin-bottom: 24px; text-transform: uppercase;
+}
+.sec-title::after { content:''; flex:1; height:1px; background:var(--border); }
+.sec-num { color: var(--green); }
+
+/* ── COMPARISON ── */
+.compare-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; margin-bottom: 56px;
+}
+@media(max-width:680px){ .compare-grid { grid-template-columns:1fr; } }
+
+.cmp-card { background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.cmp-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  border-bottom: 1px solid var(--border);
+}
+.cmp-card.bad  .cmp-head { background: var(--red-dim);   color: var(--red); }
+.cmp-card.good .cmp-head { background: var(--green-dim); color: var(--green); }
+
+.cmp-body { padding: 16px; }
+.cmp-note { margin-top: 12px; font-size: 12px; padding: 8px 12px; border-radius: 6px; }
+.bad  .cmp-note { background: var(--red-dim);   color: var(--red); }
+.good .cmp-note { background: var(--green-dim); color: var(--green); }
+
+/* ── CODE BLOCK ── */
+pre.code {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; line-height: 1.75;
+  overflow-x: auto;
+  white-space: pre;
+}
+.kw   { color: var(--purple); }
+.str  { color: var(--yellow); }
+.cmt  { color: var(--text3); font-style: italic; }
+.tag  { color: var(--blue); }
+.attr { color: var(--green); }
+.val  { color: var(--yellow); }
+.fn   { color: var(--orange); }
+.num  { color: var(--red); }
+.del  { text-decoration: line-through; color: var(--red); opacity: .6; }
+.hi   { background: #22d3a020; border-radius: 3px; padding: 0 3px; color: var(--green); }
+
+/* ── FILE TABS ── */
+.file-tabs-wrap { margin-bottom: 56px; }
+
+.tabs-nav {
+  display: flex; gap: 0; border-bottom: 1px solid var(--border);
+  overflow-x: auto; margin-bottom: 0;
+}
+
+.tab-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 18px; background: transparent;
+  border: none; border-bottom: 2px solid transparent;
+  color: var(--text3); font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; cursor: pointer; white-space: nowrap;
+  transition: color .2s, border-color .2s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--green); border-bottom-color: var(--green); }
+.tab-btn .file-icon { font-size: 14px; }
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.file-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-bottom: none; border-radius: 10px 10px 0 0;
+  padding: 10px 16px;
+}
+.file-path { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text2); }
+.copy-btn {
+  background: var(--surface3); border: 1px solid var(--border2);
+  color: var(--text2); font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; padding: 5px 12px; border-radius: 6px;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.copy-btn:hover { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+.copy-btn.copied { background: var(--green-dim); color: var(--green); border-color: var(--green); }
+
+.file-code {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 0 0 10px 10px; overflow: hidden;
+}
+
+.file-code pre {
+  padding: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; line-height: 1.8;
+  overflow-x: auto; white-space: pre;
+}
+
+.line-wrap { display: flex; }
+.ln { color: var(--text3); user-select: none; min-width: 36px; text-align: right; padding-right: 16px; font-size: 11px; }
+
+/* ── SIMULATOR ── */
+.sim-section { margin-bottom: 56px; }
+.sim-layout { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+
+.phone-outer {
+  flex-shrink: 0;
+  width: 270px;
+  background: #181c28;
+  border-radius: 40px;
+  border: 3px solid #2a2e42;
+  padding: 14px;
+  box-shadow:
+    0 0 0 1px #0a0c12,
+    0 30px 70px rgba(0,0,0,.7),
+    0 0 50px rgba(34,211,160,.06);
+}
+/* Notch */
+.phone-outer::before {
+  content: '';
+  display: block;
+  width: 56px; height: 5px;
+  background: #2a2e42; border-radius: 10px;
+  margin: 0 auto 12px;
+}
+
+.phone-screen {
+  background: #f1f3f9;
+  border-radius: 28px;
+  overflow: hidden;
+  min-height: 500px;
+  display: flex; flex-direction: column;
+}
+
+.app-bar {
+  background: #5c35de;
+  padding: 16px 14px 12px;
+  color: white; font-size: 14px; font-weight: 700;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.phone-body { padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+
+.p-label { font-size: 10px; font-weight: 700; color: #888; letter-spacing: .08em; font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; }
+
+.perm-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 20px;
+  font-size: 10px; font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7;
+}
+
+.preview-box {
+  background: #e2e5ef;
+  border-radius: 10px; height: 130px;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 6px;
+  color: #999; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  overflow: hidden; position: relative; transition: background .3s;
+}
+.preview-box img {
+  width: 100%; height: 100%; object-fit: cover;
+  display: none; border-radius: 10px;
+}
+.preview-box.loaded { background: #111; }
+.preview-box.loaded img { display: block; }
+.preview-box.loaded .ph { display: none; }
+
+.p-btn {
+  width: 100%; padding: 11px;
+  background: #5c35de; color: white; border: none;
+  border-radius: 8px; font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: 'DM Sans', sans-serif;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s, transform .1s;
+}
+.p-btn:active { transform: scale(.97); background: #3d22a8; }
+.p-btn.outline {
+  background: transparent; color: #5c35de;
+  border: 2px solid #5c35de;
+}
+.p-btn.outline:active { background: #5c35de15; }
+
+.sys-log {
+  background: #1a1c28; border-radius: 8px;
+  padding: 10px 12px; min-height: 54px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: #22d3a0; line-height: 1.7; white-space: pre-line;
+}
+
+/* Sim right panel */
+.sim-info { flex: 1; min-width: 260px; }
+.sim-info h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.sim-info p  { font-size: 13px; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+
+.flow-steps { display: flex; flex-direction: column; gap: 10px; }
+.flow-step {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px;
+  transition: border-color .2s;
+}
+.flow-step.active-step { border-color: var(--green); background: var(--green-dim); }
+.fs-dot {
+  width: 24px; height: 24px; border-radius: 6px;
+  background: var(--surface2); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace; color: var(--text3);
+  transition: background .2s, color .2s, border-color .2s;
+}
+.flow-step.active-step .fs-dot {
+  background: var(--green-dim); border-color: var(--green); color: var(--green);
+}
+.fs-text h5 { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.fs-text p  { font-size: 11px; color: var(--text2); }
+
+/* ── DIALOG ── */
+.dialog-wrap {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.65); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.dialog-wrap.open { display: flex; }
+.dialog {
+  background: white; border-radius: 18px;
+  width: 310px; overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0,0,0,.5);
+  animation: pop .22s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes pop { from{transform:scale(.82);opacity:0} to{transform:scale(1);opacity:1} }
+.dlg-top { padding: 28px 24px 0; text-align: center; }
+.dlg-emoji { font-size: 44px; margin-bottom: 14px; }
+.dlg-title { font-size: 16px; font-weight: 800; color: #111; margin-bottom: 8px; font-family: 'DM Sans', sans-serif; }
+.dlg-msg   { font-size: 13px; color: #555; line-height: 1.5; font-family: 'DM Sans', sans-serif; }
+.dlg-note  {
+  margin: 14px 24px 0;
+  background: #e8f5e9; border-radius: 8px; padding: 10px 14px;
+  font-size: 11px; color: #2e7d32;
+  font-family: 'JetBrains Mono', monospace;
+}
+.dlg-actions { display: flex; gap: 10px; padding: 16px 24px 20px; }
+.dlg-btn {
+  flex: 1; padding: 11px; border-radius: 8px; border: none;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; transition: opacity .15s;
+}
+.dlg-btn:hover { opacity: .85; }
+.dlg-primary { background: #5c35de; color: white; }
+.dlg-ghost   { background: #f0f0f0; color: #333; }
+
+/* ── POLICY CHECKLIST ── */
+.policy-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px; margin-bottom: 56px;
+}
+.p-item {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px 18px;
+  display: flex; gap: 12px; align-items: flex-start;
+  transition: border-color .2s, transform .2s;
+}
+.p-item:hover { border-color: var(--green); transform: translateY(-2px); }
+.p-check { font-size: 18px; flex-shrink: 0; }
+.p-item h4 { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+.p-item p  { font-size: 12px; color: var(--text2); line-height: 1.4; }
+
+/* ── COMPLIANCE SUMMARY ── */
+.summary-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 28px 32px; margin-bottom: 56px;
+}
+.summary-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+.summary-box p  { font-size: 14px; color: var(--text2); line-height: 1.7; margin-bottom: 14px; }
+.summary-box p:last-child { margin-bottom: 0; }
+.summary-box strong { color: var(--green); }
+
+/* ── CTA ── */
+.cta {
+  background: linear-gradient(135deg, var(--surface) 0%, #1a1530 100%);
+  border: 1px solid #4a3a7a; border-radius: 16px;
+  padding: 40px; text-align: center; position: relative; overflow: hidden;
+}
+.cta::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 60% 0%, rgba(167,139,250,.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta h2 { font-size: 28px; font-weight: 800; margin-bottom: 10px; }
+.cta p  { color: var(--text2); margin-bottom: 28px; font-size: 15px; }
+.cta-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-g {
+  padding: 13px 28px; border-radius: 8px; font-size: 14px; font-weight: 700;
+  cursor: pointer; border: none; font-family: 'DM Sans', sans-serif;
+  transition: transform .15s, opacity .15s; text-decoration: none; display: inline-block;
+}
+.btn-g:hover { transform: translateY(-2px); opacity: .9; }
+.btn-solid { background: var(--green); color: #0d0f14; }
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+
+/* animations */
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+.fade-up { animation: fadeUp .5s ease both; }
+.d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.2s}
+.d4{animation-delay:.28s}.d5{animation-delay:.36s}.d6{animation-delay:.44s}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header fade-up">
+    <div class="tag-row">
+      <span class="tag tag-red"><span class="blink"></span> PLAY STORE REJECTED</span>
+      <span class="tag tag-green">FIX AVAILABLE</span>
+      <span class="tag tag-yellow">FLUTTER · ANDROID 13+</span>
+    </div>
+    <h1>Media Permission<br><em>Compliance Fix</em></h1>
+    <p class="lead">Full walkthrough: why your app was rejected, the exact code fix, interactive simulator, and complete copy-pasteable Flutter files.</p>
+  </div>
+
+  <!-- REJECTION ALERT -->
+  <div class="rejection fade-up d1">
+    <div class="rej-icon">🚫</div>
+    <div>
+      <div class="rej-label">GOOGLE PLAY STORE — REJECTION REASON</div>
+      <div class="rej-msg">"Your app cannot make use of the READ_MEDIA_IMAGES or READ_MEDIA_VIDEO permissions because it only needs one-time or infrequent access to a device's media files."</div>
+    </div>
+  </div>
+
+  <!-- BEFORE / AFTER COMPARISON -->
+  <div class="fade-up d2">
+    <div class="sec-title"><span class="sec-num">01</span> BEFORE vs AFTER — AndroidManifest.xml</div>
+    <div class="compare-grid">
+      <div class="cmp-card bad">
+        <div class="cmp-head">✗ &nbsp;REJECTED — Broad Permission Request</div>
+        <div class="cmp-body">
+          <pre class="code"><span class="cmt">&lt;!-- AndroidManifest.xml (BROKEN) --&gt;</span>
+<span class="tag">&lt;manifest&gt;</span>
+
+  <span class="cmt">&lt;!-- These cause the rejection: --&gt;</span>
+  <span class="del">&lt;uses-permission</span>
+  <span class="del">  android:name="READ_MEDIA_IMAGES"</span>
+  <span class="del">  android:minSdkVersion="33"/&gt;</span>
+
+  <span class="del">&lt;uses-permission</span>
+  <span class="del">  android:name="READ_MEDIA_VIDEO"</span>
+  <span class="del">  android:minSdkVersion="33"/&gt;</span>
+
+  <span class="cmt">&lt;!-- App requests full library access --&gt;
+  &lt;!-- but only needs one-time pick    --&gt;</span>
+
+<span class="tag">&lt;/manifest&gt;</span></pre>
+          <div class="cmp-note">⚠ Broad access permission violates Play policy for apps that only need one-time media access</div>
+        </div>
+      </div>
+      <div class="cmp-card good">
+        <div class="cmp-head">✓ &nbsp;COMPLIANT — System Photo Picker</div>
+        <div class="cmp-body">
+          <pre class="code"><span class="cmt">&lt;!-- AndroidManifest.xml (FIXED) --&gt;</span>
+<span class="tag">&lt;manifest&gt;</span>
+
+  <span class="cmt">&lt;!-- READ_MEDIA_IMAGES removed ✓ --&gt;</span>
+  <span class="cmt">&lt;!-- READ_MEDIA_VIDEO removed   ✓ --&gt;</span>
+  <span class="cmt">&lt;!-- Android Photo Picker needs  --&gt;</span>
+  <span class="cmt">&lt;!-- ZERO permissions on API 33+ --&gt;</span>
+
+  <span class="cmt">&lt;!-- Only if partial-select UI needed --&gt;</span>
+  <span class="hi">&lt;uses-permission</span>
+  <span class="hi">  android:name="READ_MEDIA_VISUAL_USER_SELECTED"</span>
+  <span class="hi">  android:minSdkVersion="34"/&gt;</span>
+
+<span class="tag">&lt;/manifest&gt;</span></pre>
+          <div class="cmp-note">✓ System picker requires zero runtime permissions. Policy compliant on all Android versions.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILE TABS -->
+  <div class="file-tabs-wrap fade-up d3">
+    <div class="sec-title"><span class="sec-num">02</span> COMPLETE CODE FILES — COPY & PASTE READY</div>
+
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('pubspec')">
+        <span class="file-icon">📦</span> pubspec.yaml
+      </button>
+      <button class="tab-btn" onclick="switchTab('manifest')">
+        <span class="file-icon">🤖</span> AndroidManifest.xml
+      </button>
+      <button class="tab-btn" onclick="switchTab('plist')">
+        <span class="file-icon">🍎</span> Info.plist
+      </button>
+      <button class="tab-btn" onclick="switchTab('maindart')">
+        <span class="file-icon">🎯</span> main.dart
+      </button>
+    </div>
+
+    <!-- pubspec.yaml -->
+    <div class="tab-panel active" id="tab-pubspec">
+      <div class="file-header">
+        <span class="file-path">📦 pubspec.yaml</span>
+        <button class="copy-btn" onclick="copyCode('pubspec-code', this)">Copy</button>
+      </div>
+      <div class="file-code">
+        <pre id="pubspec-code"><span class="attr">name</span>: <span class="str">media_picker_demo</span>
+<span class="attr">description</span>: <span class="str">Flutter app using compliant media access — no READ_MEDIA_IMAGES</span>
+<span class="attr">publish_to</span>: <span class="str">'none'</span>
+<span class="attr">version</span>: <span class="str">1.0.0+1</span>
+
+<span class="attr">environment</span>:
+  <span class="attr">sdk</span>: <span class="str">'>=3.0.0 <4.0.0'</span>
+
+<span class="attr">dependencies</span>:
+  <span class="attr">flutter</span>:
+    <span class="attr">sdk</span>: <span class="str">flutter</span>
+
+  <span class="cmt"># ✓ COMPLIANT: image_picker 1.x uses Android Photo Picker</span>
+  <span class="cmt"># ✓ No READ_MEDIA_IMAGES or READ_MEDIA_VIDEO needed</span>
+  <span class="hi"><span class="attr">image_picker</span>: <span class="str">^1.1.2</span></span>
+
+  <span class="cmt"># For displaying selected image</span>
+  <span class="attr">cached_network_image</span>: <span class="str">^3.3.1</span>
+
+<span class="attr">dev_dependencies</span>:
+  <span class="attr">flutter_test</span>:
+    <span class="attr">sdk</span>: <span class="str">flutter</span>
+  <span class="attr">flutter_lints</span>: <span class="str">^3.0.0</span>
+
+<span class="attr">flutter</span>:
+  <span class="attr">uses-material-design</span>: <span class="kw">true</span>
+
+<span class="cmt">
+# WHY THIS IS COMPLIANT:
+# image_picker ^1.0.0+ on Android uses the Android Photo Picker
+# (or MediaStore on older APIs) which does NOT require
+# READ_MEDIA_IMAGES / READ_MEDIA_VIDEO permissions.
+# The system manages file access internally.</span></pre>
+      </div>
+    </div>
+
+    <!-- AndroidManifest.xml -->
+    <div class="tab-panel" id="tab-manifest">
+      <div class="file-header">
+        <span class="file-path">🤖 android/app/src/main/AndroidManifest.xml</span>
+        <button class="copy-btn" onclick="copyCode('manifest-code', this)">Copy</button>
+      </div>
+      <div class="file-code">
+        <pre id="manifest-code"><span class="tag">&lt;manifest</span> <span class="attr">xmlns:android</span>=<span class="val">"http://schemas.android.com/apk/res/android"</span><span class="tag">&gt;</span>
+
+  <span class="cmt">&lt;!-- ✓ READ_MEDIA_IMAGES — REMOVED (was causing rejection) --&gt;</span>
+  <span class="cmt">&lt;!-- ✓ READ_MEDIA_VIDEO  — REMOVED (was causing rejection) --&gt;</span>
+
+  <span class="cmt">&lt;!-- Android 14+ partial media access (optional, only if
+       your app needs the "select specific photos" UI)       --&gt;</span>
+  <span class="hi"><span class="tag">&lt;uses-permission</span>
+    <span class="attr">android:name</span>=<span class="val">"android.permission.READ_MEDIA_VISUAL_USER_SELECTED"</span>
+    <span class="attr">android:minSdkVersion</span>=<span class="val">"34"</span> <span class="tag">/&gt;</span></span>
+
+  <span class="tag">&lt;application</span>
+    <span class="attr">android:label</span>=<span class="val">"media_picker_demo"</span>
+    <span class="attr">android:name</span>=<span class="val">"${applicationName}"</span>
+    <span class="attr">android:icon</span>=<span class="val">"@mipmap/ic_launcher"</span><span class="tag">&gt;</span>
+
+    <span class="tag">&lt;activity</span>
+      <span class="attr">android:name</span>=<span class="val">".MainActivity"</span>
+      <span class="attr">android:exported</span>=<span class="val">"true"</span>
+      <span class="attr">android:launchMode</span>=<span class="val">"singleTop"</span>
+      <span class="attr">android:theme</span>=<span class="val">"@style/LaunchTheme"</span>
+      <span class="attr">android:configChanges</span>=<span class="val">"orientation|keyboardHidden|keyboard|
+                              screenSize|smallestScreenSize|locale|
+                              layoutDirection|fontScale|screenLayout|
+                              density|uiMode"</span>
+      <span class="attr">android:hardwareAccelerated</span>=<span class="val">"true"</span>
+      <span class="attr">android:windowSoftInputMode</span>=<span class="val">"adjustResize"</span><span class="tag">&gt;</span>
+      <span class="tag">&lt;intent-filter</span> <span class="attr">android:autoVerify</span>=<span class="val">"true"</span><span class="tag">&gt;</span>
+        <span class="tag">&lt;action</span> <span class="attr">android:name</span>=<span class="val">"android.intent.action.MAIN"</span><span class="tag">/&gt;</span>
+        <span class="tag">&lt;category</span> <span class="attr">android:name</span>=<span class="val">"android.intent.category.LAUNCHER"</span><span class="tag">/&gt;</span>
+      <span class="tag">&lt;/intent-filter&gt;</span>
+    <span class="tag">&lt;/activity&gt;</span>
+
+    <span class="tag">&lt;meta-data</span>
+      <span class="attr">android:name</span>=<span class="val">"flutterEmbedding"</span>
+      <span class="attr">android:value</span>=<span class="val">"2"</span> <span class="tag">/&gt;</span>
+
+  <span class="tag">&lt;/application&gt;</span>
+<span class="tag">&lt;/manifest&gt;</span>
+
+<span class="cmt">&lt;!--
+  WHY THIS PASSES REVIEW:
+  Android Photo Picker (used by image_picker ^1.x) is a
+  system-level component. The OS handles file access without
+  granting the app persistent storage permissions.
+  Google requires apps with only one-time access needs to
+  use this approach — which is exactly what we've done.
+--&gt;</span></pre>
+      </div>
+    </div>
+
+    <!-- Info.plist -->
+    <div class="tab-panel" id="tab-plist">
+      <div class="file-header">
+        <span class="file-path">🍎 ios/Runner/Info.plist — Key entries to add</span>
+        <button class="copy-btn" onclick="copyCode('plist-code', this)">Copy</button>
+      </div>
+      <div class="file-code">
+        <pre id="plist-code"><span class="tag">&lt;?xml version="1.0" encoding="UTF-8"?&gt;</span>
+<span class="tag">&lt;!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd"&gt;</span>
+<span class="tag">&lt;plist</span> <span class="attr">version</span>=<span class="val">"1.0"</span><span class="tag">&gt;</span>
+<span class="tag">&lt;dict&gt;</span>
+
+  <span class="cmt">&lt;!-- ... your existing keys ... --&gt;</span>
+
+  <span class="cmt">&lt;!-- ✓ REQUIRED: Explains why the app accesses photos --&gt;</span>
+  <span class="cmt">&lt;!-- App Store will reject WITHOUT this key         --&gt;</span>
+  <span class="hi"><span class="tag">&lt;key&gt;</span>NSPhotoLibraryUsageDescription<span class="tag">&lt;/key&gt;</span>
+  <span class="tag">&lt;string&gt;</span>
+    This app needs access to your photo library
+    to let you select a profile photo or attach
+    images to your content. We only access the
+    photos you specifically choose.
+  <span class="tag">&lt;/string&gt;</span></span>
+
+  <span class="cmt">&lt;!-- ✓ REQUIRED if user can save to photo library --&gt;</span>
+  <span class="tag">&lt;key&gt;</span>NSPhotoLibraryAddUsageDescription<span class="tag">&lt;/key&gt;</span>
+  <span class="tag">&lt;string&gt;</span>
+    Allow this app to save selected media
+    to your photo library.
+  <span class="tag">&lt;/string&gt;</span>
+
+  <span class="cmt">&lt;!-- ✓ REQUIRED only if camera access is needed --&gt;</span>
+  <span class="tag">&lt;key&gt;</span>NSCameraUsageDescription<span class="tag">&lt;/key&gt;</span>
+  <span class="tag">&lt;string&gt;</span>
+    Allow this app to use the camera to
+    take photos or videos directly.
+  <span class="tag">&lt;/string&gt;</span>
+
+  <span class="cmt">&lt;!-- ... rest of your Info.plist ... --&gt;</span>
+
+<span class="tag">&lt;/dict&gt;</span>
+<span class="tag">&lt;/plist&gt;</span>
+
+<span class="cmt">&lt;!--
+  WHY THIS IS REQUIRED ON iOS:
+  Apple App Store mandates a user-facing description for
+  every privacy-sensitive permission. Without
+  NSPhotoLibraryUsageDescription, iOS will crash at runtime
+  and App Store review will reject the build.
+  The description text is shown to users in the permission
+  dialog — keep it honest and specific.
+--&gt;</span></pre>
+      </div>
+    </div>
+
+    <!-- main.dart -->
+    <div class="tab-panel" id="tab-maindart">
+      <div class="file-header">
+        <span class="file-path">🎯 lib/main.dart — Complete working app</span>
+        <button class="copy-btn" onclick="copyCode('dart-code', this)">Copy</button>
+      </div>
+      <div class="file-code">
+        <pre id="dart-code"><span class="kw">import</span> <span class="str">'package:flutter/material.dart'</span>;
+<span class="kw">import</span> <span class="str">'package:image_picker/image_picker.dart'</span>;
+<span class="kw">import</span> <span class="str">'dart:io'</span>;
+
+<span class="cmt">// ✓ NO permission_handler import needed
+// ✓ NO READ_MEDIA_IMAGES permission requested
+// ✓ System Photo Picker handles access internally</span>
+
+<span class="kw">void</span> <span class="fn">main</span>() => <span class="fn">runApp</span>(<span class="kw">const</span> <span class="fn">MyApp</span>());
+
+<span class="kw">class</span> <span class="fn">MyApp</span> <span class="kw">extends</span> <span class="fn">StatelessWidget</span> {
+  <span class="kw">const</span> <span class="fn">MyApp</span>({<span class="kw">super</span>.key});
+
+  <span class="kw">@override</span>
+  <span class="fn">Widget</span> <span class="fn">build</span>(<span class="fn">BuildContext</span> context) {
+    <span class="kw">return</span> <span class="fn">MaterialApp</span>(
+      title: <span class="str">'Media Picker Demo'</span>,
+      theme: <span class="fn">ThemeData</span>(
+        colorScheme: <span class="fn">ColorScheme.fromSeed</span>(
+          seedColor: <span class="kw">const</span> <span class="fn">Color</span>(<span class="num">0xFF5C35DE</span>),
+        ),
+        useMaterial3: <span class="kw">true</span>,
+      ),
+      home: <span class="kw">const</span> <span class="fn">MediaPickerPage</span>(),
+    );
+  }
+}
+
+<span class="kw">class</span> <span class="fn">MediaPickerPage</span> <span class="kw">extends</span> <span class="fn">StatefulWidget</span> {
+  <span class="kw">const</span> <span class="fn">MediaPickerPage</span>({<span class="kw">super</span>.key});
+  <span class="kw">@override</span>
+  <span class="fn">State</span>&lt;<span class="fn">MediaPickerPage</span>&gt; <span class="fn">createState</span>() => _<span class="fn">MediaPickerPageState</span>();
+}
+
+<span class="kw">class</span> _<span class="fn">MediaPickerPageState</span> <span class="kw">extends</span> <span class="fn">State</span>&lt;<span class="fn">MediaPickerPage</span>&gt; {
+  <span class="cmt">// ✓ ImagePicker uses Android Photo Picker under the hood</span>
+  <span class="kw">final</span> _picker = <span class="fn">ImagePicker</span>();
+
+  <span class="fn">XFile</span>? _selectedImage;
+  <span class="fn">XFile</span>? _selectedVideo;
+  <span class="fn">String</span> _status = <span class="str">'No permission needed — tap a button below'</span>;
+
+  <span class="cmt">// ─── Pick Image ───────────────────────────────────────
+  // ✓ Uses Android Photo Picker on API 33+
+  // ✓ Falls back to legacy picker on older APIs
+  // ✓ Zero permissions required in AndroidManifest</span>
+  <span class="kw">Future</span>&lt;<span class="kw">void</span>&gt; <span class="fn">_pickImage</span>() <span class="kw">async</span> {
+    <span class="kw">try</span> {
+      <span class="kw">final</span> image = <span class="kw">await</span> _picker.<span class="fn">pickImage</span>(
+        source: <span class="fn">ImageSource.gallery</span>,
+        imageQuality: <span class="num">85</span>,   <span class="cmt">// compress to reduce upload size</span>
+        maxWidth: <span class="num">1920</span>,       <span class="cmt">// constrain resolution</span>
+      );
+      <span class="kw">if</span> (image != <span class="kw">null</span>) {
+        <span class="fn">setState</span>(() {
+          _selectedImage = image;
+          _selectedVideo = <span class="kw">null</span>;
+          _status = <span class="str">'✓ Image selected: ${image.name}'</span>;
+        });
+      }
+    } <span class="kw">catch</span> (e) {
+      <span class="fn">setState</span>(() => _status = <span class="str">'Error: $e'</span>);
+    }
+  }
+
+  <span class="cmt">// ─── Pick Video ───────────────────────────────────────
+  // ✓ Same approach — no READ_MEDIA_VIDEO needed</span>
+  <span class="kw">Future</span>&lt;<span class="kw">void</span>&gt; <span class="fn">_pickVideo</span>() <span class="kw">async</span> {
+    <span class="kw">try</span> {
+      <span class="kw">final</span> video = <span class="kw">await</span> _picker.<span class="fn">pickVideo</span>(
+        source: <span class="fn">ImageSource.gallery</span>,
+        maxDuration: <span class="kw">const</span> <span class="fn">Duration</span>(minutes: <span class="num">5</span>),
+      );
+      <span class="kw">if</span> (video != <span class="kw">null</span>) {
+        <span class="kw">final</span> size = <span class="kw">await</span> <span class="fn">File</span>(video.path).<span class="fn">length</span>();
+        <span class="kw">final</span> mb = (size / <span class="num">1048576</span>).<span class="fn">toStringAsFixed</span>(<span class="num">1</span>);
+        <span class="fn">setState</span>(() {
+          _selectedVideo = video;
+          _selectedImage = <span class="kw">null</span>;
+          _status = <span class="str">'✓ Video: ${video.name} (${mb} MB)'</span>;
+        });
+      }
+    } <span class="kw">catch</span> (e) {
+      <span class="fn">setState</span>(() => _status = <span class="str">'Error: $e'</span>);
+    }
+  }
+
+  <span class="kw">@override</span>
+  <span class="fn">Widget</span> <span class="fn">build</span>(<span class="fn">BuildContext</span> context) {
+    <span class="kw">return</span> <span class="fn">Scaffold</span>(
+      appBar: <span class="fn">AppBar</span>(
+        title: <span class="kw">const</span> <span class="fn">Text</span>(<span class="str">'Media Picker — Play Store Compliant'</span>),
+        backgroundColor: <span class="kw">const</span> <span class="fn">Color</span>(<span class="num">0xFF5C35DE</span>),
+        foregroundColor: <span class="fn">Colors.white</span>,
+      ),
+      body: <span class="fn">Padding</span>(
+        padding: <span class="kw">const</span> <span class="fn">EdgeInsets.all</span>(<span class="num">20</span>),
+        child: <span class="fn">Column</span>(
+          crossAxisAlignment: <span class="fn">CrossAxisAlignment.stretch</span>,
+          children: [
+
+            <span class="cmt">// Permission Status Badge</span>
+            <span class="fn">Container</span>(
+              padding: <span class="kw">const</span> <span class="fn">EdgeInsets.symmetric</span>(
+                horizontal: <span class="num">12</span>, vertical: <span class="num">8</span>),
+              decoration: <span class="fn">BoxDecoration</span>(
+                color: <span class="fn">Colors.green.shade50</span>,
+                borderRadius: <span class="fn">BorderRadius.circular</span>(<span class="num">20</span>),
+                border: <span class="fn">Border.all</span>(color: <span class="fn">Colors.green.shade300</span>),
+              ),
+              child: <span class="fn">Row</span>(
+                mainAxisSize: <span class="fn">MainAxisSize.min</span>,
+                children: [
+                  <span class="fn">Icon</span>(<span class="fn">Icons.verified</span>,
+                    color: <span class="fn">Colors.green.shade700</span>, size: <span class="num">16</span>),
+                  <span class="kw">const</span> <span class="fn">SizedBox</span>(width: <span class="num">6</span>),
+                  <span class="fn">Text</span>(<span class="str">'No runtime permission needed'</span>,
+                    style: <span class="fn">TextStyle</span>(
+                      color: <span class="fn">Colors.green.shade700</span>,
+                      fontSize: <span class="num">12</span>, fontWeight: <span class="fn">FontWeight.w700</span>)),
+                ],
+              ),
+            ),
+            <span class="kw">const</span> <span class="fn">SizedBox</span>(height: <span class="num">20</span>),
+
+            <span class="cmt">// Image Preview</span>
+            <span class="fn">Container</span>(
+              height: <span class="num">200</span>,
+              decoration: <span class="fn">BoxDecoration</span>(
+                color: <span class="fn">Colors.grey.shade200</span>,
+                borderRadius: <span class="fn">BorderRadius.circular</span>(<span class="num">12</span>),
+              ),
+              clipBehavior: <span class="fn">Clip.antiAlias</span>,
+              child: _selectedImage != <span class="kw">null</span>
+                ? <span class="fn">Image.file</span>(
+                    <span class="fn">File</span>(_selectedImage!.path),
+                    fit: <span class="fn">BoxFit.cover</span>,
+                    width: <span class="kw">double</span>.infinity,
+                  )
+                : <span class="fn">Center</span>(
+                    child: <span class="fn">Column</span>(
+                      mainAxisSize: <span class="fn">MainAxisSize.min</span>,
+                      children: [
+                        <span class="fn">Icon</span>(<span class="fn">Icons.image_outlined</span>,
+                          size: <span class="num">48</span>, color: <span class="fn">Colors.grey.shade400</span>),
+                        <span class="kw">const</span> <span class="fn">SizedBox</span>(height: <span class="num">8</span>),
+                        <span class="fn">Text</span>(_selectedVideo != <span class="kw">null</span>
+                          ? <span class="str">'🎬 ${_selectedVideo!.name}'</span>
+                          : <span class="str">'No media selected'</span>,
+                          style: <span class="fn">TextStyle</span>(color: <span class="fn">Colors.grey.shade500</span>)),
+                      ],
+                    ),
+                  ),
+            ),
+            <span class="kw">const</span> <span class="fn">SizedBox</span>(height: <span class="num">20</span>),
+
+            <span class="cmt">// Pick Image Button — ✓ compliant</span>
+            <span class="fn">ElevatedButton.icon</span>(
+              <span class="fn">onPressed</span>: _pickImage,
+              icon: <span class="kw">const</span> <span class="fn">Icon</span>(<span class="fn">Icons.photo_library_outlined</span>),
+              label: <span class="kw">const</span> <span class="fn">Text</span>(<span class="str">'Pick Image (Gallery)'</span>),
+              style: <span class="fn">ElevatedButton.styleFrom</span>(
+                backgroundColor: <span class="kw">const</span> <span class="fn">Color</span>(<span class="num">0xFF5C35DE</span>),
+                foregroundColor: <span class="fn">Colors.white</span>,
+                padding: <span class="kw">const</span> <span class="fn">EdgeInsets.symmetric</span>(vertical: <span class="num">14</span>),
+              ),
+            ),
+            <span class="kw">const</span> <span class="fn">SizedBox</span>(height: <span class="num">10</span>),
+
+            <span class="cmt">// Pick Video Button — ✓ compliant</span>
+            <span class="fn">OutlinedButton.icon</span>(
+              <span class="fn">onPressed</span>: _pickVideo,
+              icon: <span class="kw">const</span> <span class="fn">Icon</span>(<span class="fn">Icons.videocam_outlined</span>),
+              label: <span class="kw">const</span> <span class="fn">Text</span>(<span class="str">'Pick Video'</span>),
+              style: <span class="fn">OutlinedButton.styleFrom</span>(
+                foregroundColor: <span class="kw">const</span> <span class="fn">Color</span>(<span class="num">0xFF5C35DE</span>),
+                side: <span class="kw">const</span> <span class="fn">BorderSide</span>(color: <span class="fn">Color</span>(<span class="num">0xFF5C35DE</span>)),
+                padding: <span class="kw">const</span> <span class="fn">EdgeInsets.symmetric</span>(vertical: <span class="num">14</span>),
+              ),
+            ),
+            <span class="kw">const</span> <span class="fn">SizedBox</span>(height: <span class="num">20</span>),
+
+            <span class="cmt">// Status Log</span>
+            <span class="fn">Container</span>(
+              padding: <span class="kw">const</span> <span class="fn">EdgeInsets.all</span>(<span class="num">14</span>),
+              decoration: <span class="fn">BoxDecoration</span>(
+                color: <span class="kw">const</span> <span class="fn">Color</span>(<span class="num">0xFF1A1C28</span>),
+                borderRadius: <span class="fn">BorderRadius.circular</span>(<span class="num">10</span>),
+              ),
+              child: <span class="fn">Text</span>(
+                _status,
+                style: <span class="kw">const</span> <span class="fn">TextStyle</span>(
+                  color: <span class="fn">Color</span>(<span class="num">0xFF22D3A0</span>),
+                  fontFamily: <span class="str">'monospace'</span>, fontSize: <span class="num">12</span>),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATOR -->
+  <div class="sim-section fade-up d4">
+    <div class="sec-title"><span class="sec-num">03</span> INTERACTIVE SIMULATOR — TAP TO EXPERIENCE THE FLOW</div>
+    <div class="sim-layout">
+      <!-- Phone -->
+      <div class="phone-outer">
+        <div class="phone-screen">
+          <div class="app-bar">📱 Media Picker Demo</div>
+          <div class="phone-body">
+            <div>
+              <div class="p-label">PERMISSION STATUS</div>
+              <span class="perm-badge">✓ NO RUNTIME PERMISSION NEEDED</span>
+            </div>
+            <div>
+              <div class="p-label">PREVIEW</div>
+              <div class="preview-box" id="previewBox">
+                <img id="previewImg" src="" alt="">
+                <div class="ph">
+                  <span style="font-size:32px">🖼️</span>
+                  <span>No media selected</span>
+                </div>
+              </div>
+            </div>
+            <button class="p-btn" onclick="simPick('image')">🖼️ &nbsp;Pick Image (Gallery)</button>
+            <button class="p-btn outline" onclick="simPick('video')">🎬 &nbsp;Pick Video</button>
+            <div>
+              <div class="p-label">SYSTEM LOG</div>
+              <div class="sys-log" id="sysLog">Waiting for action...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info panel -->
+      <div class="sim-info">
+        <h3>What happens under the hood</h3>
+        <p>When you tap "Pick Image", Flutter calls <code style="background:var(--surface2);color:var(--yellow);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px">ImagePicker.pickImage()</code>. Android OS opens its own system Photo Picker. Your app never receives any permission — it only gets a temporary URI to the file the user chose.</p>
+        <div class="flow-steps" id="flowSteps">
+          <div class="flow-step" id="fs0">
+            <div class="fs-dot">01</div>
+            <div class="fs-text"><h5>User taps Pick Image</h5><p>Flutter calls <code>picker.pickImage(source: gallery)</code></p></div>
+          </div>
+          <div class="flow-step" id="fs1">
+            <div class="fs-dot">02</div>
+            <div class="fs-text"><h5>OS launches Photo Picker</h5><p>Android system UI opens — no permission dialog shown</p></div>
+          </div>
+          <div class="flow-step" id="fs2">
+            <div class="fs-dot">03</div>
+            <div class="fs-text"><h5>User selects photo</h5><p>OS grants a scoped, one-time URI to the selected file only</p></div>
+          </div>
+          <div class="flow-step" id="fs3">
+            <div class="fs-dot">04</div>
+            <div class="fs-text"><h5>App receives XFile</h5><p>Flutter gets the path — no broad storage access granted ✓</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POLICY CHECKLIST -->
+  <div class="fade-up d5">
+    <div class="sec-title"><span class="sec-num">04</span> POLICY COMPLIANCE CHECKLIST</div>
+    <div class="policy-grid">
+      <div class="p-item"><div class="p-check">✅</div><div><h4>READ_MEDIA_IMAGES Removed</h4><p>Broad permission deleted from AndroidManifest. System picker handles access with zero permissions.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>READ_MEDIA_VIDEO Removed</h4><p>Same scoped approach used for video selection — compliant on Android 13+.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>Android Photo Picker Used</h4><p>image_picker ^1.x defaults to Android Photo Picker, backported via Google Play Services to Android 4.4+.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>Target SDK 34+</h4><p>Build targets latest required Android SDK for 2024–2025 Play Store compliance.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>iOS NSPhotoLibraryUsageDescription</h4><p>Info.plist contains required usage description string — App Store will reject without it.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>Data Safety Section Accurate</h4><p>No persistent media access declared. Play Console Data Safety section remains truthful.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>UI / UX Unchanged</h4><p>Users still pick images and videos the same way. Zero visible behavior difference.</p></div></div>
+      <div class="p-item"><div class="p-check">✅</div><div><h4>Legacy Android Supported</h4><p>Falls back to legacy MediaStore picker on Android &lt;11, maintaining backward compatibility.</p></div></div>
+    </div>
+  </div>
+
+  <!-- COMPLIANCE SUMMARY -->
+  <div class="fade-up d5">
+    <div class="sec-title"><span class="sec-num">05</span> POLICY COMPLIANCE SUMMARY — PLAIN ENGLISH</div>
+    <div class="summary-box">
+      <h3>Why this fix passes Google Play review</h3>
+      <p>Google introduced stricter media permission rules in Android 13 (API 33). Their policy is clear: if your app only needs to let a user <strong>pick one photo or video at a time</strong>, you must use Android's built-in <strong>Photo Picker</strong> — not request broad access to the entire media library. Requesting READ_MEDIA_IMAGES or READ_MEDIA_VIDEO when you don't need persistent access is exactly what triggers the rejection message you received.</p>
+      <p>The fix is straightforward. By switching to <strong>image_picker version 1.0+</strong>, Flutter automatically uses the Android Photo Picker under the hood. The OS handles the entire file access flow — it shows its own system UI, lets the user choose, and hands back a temporary, scoped URI to that single file. <strong>Your app never holds a persistent storage permission.</strong> This is precisely what Google's policy requires for apps with one-time or infrequent media access needs.</p>
+      <p>On <strong>iOS</strong>, the equivalent requirement is that your Info.plist includes an NSPhotoLibraryUsageDescription string that honestly describes why you need photo access. Without it, iOS will crash at the permission request and App Store review will reject the build. The description shown in this demo is written to satisfy App Store review guidelines.</p>
+      <p>The result: <strong>identical user experience, no permission dialog on Android 11+, full compliance with both Play Store and App Store policies, and zero changes required to your app's UI or feature set.</strong></p>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta fade-up d6">
+    <h2>Ready to Get Your App Live</h2>
+    <p>This fix takes 24–48 hours to implement, test, and resubmit. All files shown above are production-ready.</p>
+    <div class="cta-btns">
+      <a class="btn-g btn-solid" href="#">Hire Me on Upwork →</a>
+      <a class="btn-g btn-ghost" href="#">View Full Proposal</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- DIALOG -->
+<div class="dialog-wrap" id="dlgWrap">
+  <div class="dialog">
+    <div class="dlg-top">
+      <div class="dlg-emoji" id="dlgEmoji">🖼️</div>
+      <div class="dlg-title" id="dlgTitle">Android Photo Picker</div>
+      <div class="dlg-msg" id="dlgMsg">The OS opens its system picker UI. No permission dialog is shown to the user — Android handles scoped file access internally.</div>
+    </div>
+    <div class="dlg-note" id="dlgNote">✓ No READ_MEDIA_IMAGES permission required</div>
+    <div class="dlg-actions">
+      <button class="dlg-btn dlg-ghost" onclick="closeDlg()">Cancel</button>
+      <button class="dlg-btn dlg-primary" onclick="confirmPick()">Select ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const sampleImgs = [
+  'https://picsum.photos/seed/a1/270/130',
+  'https://picsum.photos/seed/b2/270/130',
+  'https://picsum.photos/seed/c3/270/130',
+];
+let imgIdx = 0, pickType = 'image';
+
+// ── Tabs ──
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const ids = ['pubspec','manifest','plist','maindart'];
+    b.classList.toggle('active', ids[i] === id);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// ── Copy ──
+function copyCode(elId, btn) {
+  const el = document.getElementById(elId);
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── Simulator ──
+function simPick(type) {
+  pickType = type;
+  const isImg = type === 'image';
+  document.getElementById('dlgEmoji').textContent = isImg ? '🖼️' : '🎬';
+  document.getElementById('dlgTitle').textContent = isImg ? 'Android Photo Picker' : 'Android Video Picker';
+  document.getElementById('dlgMsg').textContent = isImg
+    ? 'The OS opens its system picker UI. No permission dialog is shown — Android handles scoped file access internally.'
+    : 'System video picker launches. The app receives a temporary URI only. No persistent storage permission granted.';
+  document.getElementById('dlgNote').textContent = isImg
+    ? '✓ No READ_MEDIA_IMAGES permission required'
+    : '✓ No READ_MEDIA_VIDEO permission required';
+  document.getElementById('dlgWrap').classList.add('open');
+  setStep(1);
+}
+
+function closeDlg() {
+  document.getElementById('dlgWrap').classList.remove('open');
+  setStep(-1);
+}
+
+function confirmPick() {
+  closeDlg();
+  setStep(2);
+  const log = document.getElementById('sysLog');
+  const box = document.getElementById('previewBox');
+  const img = document.getElementById('previewImg');
+
+  if (pickType === 'image') {
+    const src = sampleImgs[imgIdx++ % sampleImgs.length];
+    img.src = src;
+    img.onload = () => { box.classList.add('loaded'); setStep(3); };
+    log.textContent = '▶ picker.pickImage(gallery) called\n✓ System Photo Picker opened\n✓ User selected photo\n→ XFile returned — no permission granted';
+  } else {
+    box.classList.remove('loaded');
+    img.src = '';
+    log.textContent = '▶ picker.pickVideo(gallery) called\n✓ System Video Picker opened\n✓ User selected video\n→ XFile: video_clip.mp4 (12.4 MB)\n✓ No READ_MEDIA_VIDEO granted';
+    setStep(3);
+  }
+}
+
+function setStep(active) {
+  for (let i = 0; i < 4; i++) {
+    const el = document.getElementById('fs' + i);
+    el.classList.toggle('active-step', i === active);
+  }
+}
+
+document.getElementById('dlgWrap').addEventListener('click', function(e) {
+  if (e.target === this) closeDlg();
+});
+</script>
+</body>
+</html>
